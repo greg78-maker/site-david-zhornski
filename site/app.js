@@ -60,25 +60,46 @@ function shutter(){
 
 /* ---------- Diaphragme ---------- */
 const cv=$('#iris'), cx=cv.getContext('2d');
-function sizeIris(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;}
+function sizeIris(){cv.width=Math.round(innerWidth*devicePixelRatio);cv.height=Math.round(innerHeight*devicePixelRatio);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';}
 sizeIris();
-function drawIris(k){ // k=0 fermé, 1 ouvert
-  const W=cv.width,H=cv.height,R=Math.hypot(W,H)/2*1.05, r=R*k, n=7, x0=W/2, y0=H/2, rot=(1-k)*1.4;
+function drawIris(k){ // k=0 fermé, 1 ouvert — vrai diaphragme à lames métalliques, du centre de l'écran
+  const W=cv.width,H=cv.height,D=devicePixelRatio||1,R=Math.hypot(W,H)/2*1.06,n=9,x0=W/2,y0=H/2;
   cx.clearRect(0,0,W,H); if(k>=1)return;
+  const r=Math.max(R*k,2*D), rot=.35+(1-k)*1.15, Lb=R*.95, Wd=R*3, G=R*.4;
   const pts=[]; for(let i=0;i<n;i++){const a=rot+i*2*Math.PI/n; pts.push([x0+r*Math.cos(a),y0+r*Math.sin(a)]);}
-  cx.beginPath(); cx.rect(0,0,W,H); cx.moveTo(...pts[0]); for(let i=n-1;i>=0;i--)cx.lineTo(...pts[i]); cx.closePath();
-  cx.fillStyle='#000'; cx.fill('evenodd');
-  cx.strokeStyle='rgba(60,56,50,.55)'; cx.lineWidth=1.2*devicePixelRatio;
-  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1;
-    cx.beginPath(); cx.moveTo(p[0],p[1]); cx.lineTo(p[0]-dx/L*R*2,p[1]-dy/L*R*2); cx.stroke();}
+  const bl=pts.map((P,i)=>{const Q=pts[(i+1)%n],dx=Q[0]-P[0],dy=Q[1]-P[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+    let mx=uy,my=-ux; if(mx*(P[0]-x0)+my*(P[1]-y0)<0){mx=-mx;my=-my;} return {P,Q,ux,uy,mx,my};});
+  function blade(b,back){
+    const {P,Q,ux,uy,mx,my}=b, A=[P[0]-ux*Lb,P[1]-uy*Lb], B=back?P:Q;
+    cx.save();
+    cx.beginPath(); cx.moveTo(A[0],A[1]); cx.lineTo(B[0],B[1]); cx.lineTo(B[0]+mx*Wd,B[1]+my*Wd); cx.lineTo(A[0]+mx*Wd,A[1]+my*Wd); cx.closePath();
+    const g=cx.createLinearGradient(P[0],P[1],P[0]+mx*G,P[1]+my*G);
+    g.addColorStop(0,'#9a958c'); g.addColorStop(.012,'#67635c'); g.addColorStop(.07,'#3b3935'); g.addColorStop(.38,'#242321'); g.addColorStop(1,'#0d0c0b');
+    cx.shadowColor='rgba(0,0,0,.75)'; cx.shadowBlur=16*D; cx.shadowOffsetX=2*D; cx.shadowOffsetY=3*D;
+    cx.fillStyle=g; cx.fill();
+    cx.shadowColor='transparent'; cx.shadowBlur=0; cx.shadowOffsetX=0; cx.shadowOffsetY=0;
+    cx.clip();
+    cx.lineWidth=D; cx.strokeStyle='rgba(255,250,240,.05)';           // brossage du métal
+    for(const f of [.03,.07,.12,.19,.28,.4,.55]){cx.beginPath(); cx.moveTo(A[0]+mx*G*f,A[1]+my*G*f); cx.lineTo(B[0]+mx*G*f,B[1]+my*G*f); cx.stroke();}
+    cx.strokeStyle='rgba(0,0,0,.55)'; cx.lineWidth=2.4*D;             // ombre portée de l'arête
+    cx.beginPath(); cx.moveTo(A[0]+mx*3*D,A[1]+my*3*D); cx.lineTo(B[0]+mx*3*D,B[1]+my*3*D); cx.stroke();
+    cx.strokeStyle='rgba(240,233,220,.85)'; cx.lineWidth=1.5*D;       // arête vive
+    cx.beginPath(); cx.moveTo(A[0],A[1]); cx.lineTo(B[0],B[1]); cx.stroke();
+    cx.restore();
+  }
+  bl.forEach(b=>blade(b,false));
+  blade(bl[0],true); // fermeture du cycle : la lame 0 recouvre la lame n-1
+  // reflet de la bague, au bord de l'ouverture
+  cx.save(); cx.beginPath(); pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1])); cx.closePath();
+  cx.strokeStyle='rgba(255,246,228,.12)'; cx.lineWidth=D; cx.stroke(); cx.restore();
 }
 function anim(from,to,ms){return new Promise(res=>{const t0=performance.now();
   (function f(t){let p=Math.min(1,(t-t0)/ms); p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2; drawIris(from+(to-from)*p); p<1?requestAnimationFrame(f):res();})(t0);});}
 async function go(fromId,toId,onShow){
-  await anim(1,0,900);
+  await anim(1,0,1150);
   $('#'+fromId).classList.remove('on'); $('#'+toId).classList.add('on'); onShow&&onShow();
   await new Promise(r=>setTimeout(r,250));
-  await anim(0,1,1300);
+  await anim(0,1,1600);
 }
 
 /* ---------- Page 1 ---------- */
@@ -229,14 +250,14 @@ $('#tour').onclick=()=>{ audio(); touring=true; show(0); };
 $('#nextRoom').onclick=()=>{
   hardClose();
   advance(); setTimeout(()=>steps(5),450);
-  if(salle<SALLES.length-1){ anim(1,0,900).then(()=>{buildRoom(salle+1);setTimeout(()=>anim(0,1,1300),250);}); }
+  if(salle<SALLES.length-1){ anim(1,0,1150).then(()=>{buildRoom(salle+1);setTimeout(()=>anim(0,1,1600),250);}); }
   else go('p3','p4',endCard);
 };
 
 /* ---------- Précédent ---------- */
 $('#prev').onclick=()=>{
   hardClose();
-  if(salle>0){ anim(1,0,900).then(()=>{buildRoom(salle-1);setTimeout(()=>anim(0,1,1300),250);}); }
+  if(salle>0){ anim(1,0,1150).then(()=>{buildRoom(salle-1);setTimeout(()=>anim(0,1,1600),250);}); }
   else go('p3','p2',()=>{ typeGen++; document.querySelectorAll('#p2 .ch').forEach(sp=>sp.classList.add('on')); develop($('#visit'),0); });
 };
 $('#prevEnd').onclick=()=>go('p4','p3',()=>buildRoom(SALLES.length-1));
