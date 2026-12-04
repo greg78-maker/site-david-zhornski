@@ -106,8 +106,8 @@ async function go(fromId,toId,onShow){
 function develop(el,delay){setTimeout(()=>el.classList.add('go'),delay);}
 function intro(){
   document.querySelectorAll('#p1 .dev').forEach(e=>e.classList.remove('go'));
-  const sl=$('#safe'); sl.classList.remove('go'); void sl.offsetWidth; setTimeout(()=>sl.classList.add('go'),900);
-  develop($('#t1'),2600); develop($('#t2'),5600); develop($('#enter'),8600);
+  const sl=$('#safe'); sl.classList.remove('go'); void sl.offsetWidth; setTimeout(()=>sl.classList.add('go'),300);
+  develop($('#t1'),800); develop($('#t2'),1700); develop($('#enter'),2600);
 }
 intro();
 /* ---------- Page 2 : texte écrit lettre à lettre ---------- */
@@ -155,7 +155,7 @@ function buildRoom(n){
     });
     room.appendChild(w);
   });
-  $('#nextRoom').textContent = n<SALLES.length-1 ? 'Next' : 'Exit';
+  $('#nextRoom').textContent = n<SALLES.length-1 ? 'Suivant' : 'Sortie';
   layout();
   // allumage des spots un à un
   list.forEach(o=>o._el.style.setProperty('--fd',(-Math.random()*9).toFixed(2)+'s'));
