@@ -74,16 +74,16 @@ function drawIris(k){ // k=0 fermé, 1 ouvert — vrai diaphragme à lames méta
     cx.save();
     cx.beginPath(); cx.moveTo(A[0],A[1]); cx.lineTo(B[0],B[1]); cx.lineTo(B[0]+mx*Wd,B[1]+my*Wd); cx.lineTo(A[0]+mx*Wd,A[1]+my*Wd); cx.closePath();
     const g=cx.createLinearGradient(P[0],P[1],P[0]+mx*G,P[1]+my*G);
-    g.addColorStop(0,'#9a958c'); g.addColorStop(.012,'#67635c'); g.addColorStop(.07,'#3b3935'); g.addColorStop(.38,'#242321'); g.addColorStop(1,'#0d0c0b');
+    g.addColorStop(0,'#46433e'); g.addColorStop(.012,'#232220'); g.addColorStop(.07,'#121110'); g.addColorStop(.38,'#080808'); g.addColorStop(1,'#000');
     cx.shadowColor='rgba(0,0,0,.75)'; cx.shadowBlur=16*D; cx.shadowOffsetX=2*D; cx.shadowOffsetY=3*D;
     cx.fillStyle=g; cx.fill();
     cx.shadowColor='transparent'; cx.shadowBlur=0; cx.shadowOffsetX=0; cx.shadowOffsetY=0;
     cx.clip();
-    cx.lineWidth=D; cx.strokeStyle='rgba(255,250,240,.05)';           // brossage du métal
+    cx.lineWidth=D; cx.strokeStyle='rgba(255,250,240,.028)';           // brossage du métal
     for(const f of [.03,.07,.12,.19,.28,.4,.55]){cx.beginPath(); cx.moveTo(A[0]+mx*G*f,A[1]+my*G*f); cx.lineTo(B[0]+mx*G*f,B[1]+my*G*f); cx.stroke();}
     cx.strokeStyle='rgba(0,0,0,.55)'; cx.lineWidth=2.4*D;             // ombre portée de l'arête
     cx.beginPath(); cx.moveTo(A[0]+mx*3*D,A[1]+my*3*D); cx.lineTo(B[0]+mx*3*D,B[1]+my*3*D); cx.stroke();
-    cx.strokeStyle='rgba(240,233,220,.85)'; cx.lineWidth=1.5*D;       // arête vive
+    cx.strokeStyle='rgba(205,198,186,.5)'; cx.lineWidth=1.4*D;       // arête vive
     cx.beginPath(); cx.moveTo(A[0],A[1]); cx.lineTo(B[0],B[1]); cx.stroke();
     cx.restore();
   }
@@ -91,15 +91,15 @@ function drawIris(k){ // k=0 fermé, 1 ouvert — vrai diaphragme à lames méta
   blade(bl[0],true); // fermeture du cycle : la lame 0 recouvre la lame n-1
   // reflet de la bague, au bord de l'ouverture
   cx.save(); cx.beginPath(); pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1])); cx.closePath();
-  cx.strokeStyle='rgba(255,246,228,.12)'; cx.lineWidth=D; cx.stroke(); cx.restore();
+  cx.strokeStyle='rgba(255,246,228,.08)'; cx.lineWidth=D; cx.stroke(); cx.restore();
 }
 function anim(from,to,ms){return new Promise(res=>{const t0=performance.now();
   (function f(t){let p=Math.min(1,(t-t0)/ms); p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2; drawIris(from+(to-from)*p); p<1?requestAnimationFrame(f):res();})(t0);});}
 async function go(fromId,toId,onShow){
-  await anim(1,0,1150);
+  drawIris(0);
   $('#'+fromId).classList.remove('on'); $('#'+toId).classList.add('on'); onShow&&onShow();
   await new Promise(r=>setTimeout(r,250));
-  await anim(0,1,1600);
+  await anim(0,1,1800);
 }
 
 /* ---------- Page 1 ---------- */
@@ -250,14 +250,14 @@ $('#tour').onclick=()=>{ audio(); touring=true; show(0); };
 $('#nextRoom').onclick=()=>{
   hardClose();
   advance(); setTimeout(()=>steps(5),450);
-  if(salle<SALLES.length-1){ anim(1,0,1150).then(()=>{buildRoom(salle+1);setTimeout(()=>anim(0,1,1600),250);}); }
+  if(salle<SALLES.length-1){ drawIris(0); buildRoom(salle+1); setTimeout(()=>anim(0,1,1800),250); }
   else go('p3','p4',endCard);
 };
 
 /* ---------- Précédent ---------- */
 $('#prev').onclick=()=>{
   hardClose();
-  if(salle>0){ anim(1,0,1150).then(()=>{buildRoom(salle-1);setTimeout(()=>anim(0,1,1600),250);}); }
+  if(salle>0){ drawIris(0); buildRoom(salle-1); setTimeout(()=>anim(0,1,1800),250); }
   else go('p3','p2',()=>{ typeGen++; document.querySelectorAll('#p2 .ch').forEach(sp=>sp.classList.add('on')); develop($('#visit'),0); });
 };
 $('#prevEnd').onclick=()=>go('p4','p3',()=>buildRoom(SALLES.length-1));
