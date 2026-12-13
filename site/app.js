@@ -106,7 +106,33 @@ function showP2(){
   document.querySelectorAll('#p2 .ch').forEach(sp=>sp.classList.remove('on'));
   setTimeout(typeAll,900); setTimeout(()=>slosh(9),500);
 }
-$('#enter').onclick=()=>{audio(); go('p1','p2',showP2);};
+/* ---------- Musique de David : boucle sans couture (Web Audio), fondu d'entrée ---------- */
+const MUSIC_VOL=.32, music={buf:null,src:null,g:null,on:true,started:false};
+try{ if(localStorage.getItem('zh-music')==='off') music.on=false; }catch(e){}
+const musicData=fetch('audio/rev-loop.flac').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+const sndBtn=$('#sound');
+function sndUI(){ const playing=music.on&&music.started; sndBtn.classList.toggle('on',playing); sndBtn.setAttribute('aria-pressed',playing?'true':'false'); }
+async function startMusic(){
+  if(music.started||!music.on)return; const a=audio(); if(!a)return; music.started=true;
+  try{
+    if(!music.buf){ const ab=await musicData; if(!ab)throw 0; music.buf=await a.decodeAudioData(ab.slice(0)); }
+    music.g=a.createGain(); music.g.gain.value=0; music.g.connect(a.destination);
+    const s=a.createBufferSource(); s.buffer=music.buf; s.loop=true; s.connect(music.g); s.start(); music.src=s;
+    music.g.gain.setTargetAtTime(music.on?MUSIC_VOL:0,a.currentTime+.05,1.4);
+  }catch(e){ music.started=false; }
+  sndUI();
+}
+function setMusic(on){
+  music.on=on; try{localStorage.setItem('zh-music',on?'on':'off');}catch(e){}
+  if(on){ if(!music.started) startMusic(); else { audio(); music.g.gain.cancelScheduledValues(AC.currentTime); music.g.gain.setTargetAtTime(MUSIC_VOL,AC.currentTime,.6); } }
+  else if(music.g){ music.g.gain.cancelScheduledValues(AC.currentTime); music.g.gain.setTargetAtTime(0,AC.currentTime,.25); }
+  sndUI();
+}
+sndBtn.onclick=e=>{ e.stopPropagation(); setMusic(!(music.on&&music.started)); };
+document.addEventListener('visibilitychange',()=>{ if(!AC||!music.started)return; document.hidden?AC.suspend():AC.resume(); });
+sndUI();
+
+$('#enter').onclick=()=>{audio(); startMusic(); go('p1','p2',showP2);};
 $('#visit').onclick=()=>go('p2','p3',()=>buildRoom(0));
 
 /* ---------- Salle d'exposition 3D ---------- */
