@@ -107,7 +107,7 @@ function showP2(){
   setTimeout(typeAll,900); setTimeout(()=>slosh(9),500);
 }
 /* ---------- Musique de David : boucle sans couture (Web Audio), fondu d'entrée ---------- */
-const MUSIC_VOL=.32, music={buf:null,src:null,g:null,on:true,started:false};
+const MUSIC_VOL=.173, music={buf:null,src:null,g:null,on:true,started:false};
 try{ if(localStorage.getItem('zh-music')==='off') music.on=false; }catch(e){}
 const musicData=fetch('audio/rev-loop.flac').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 const sndBtn=$('#sound');
@@ -362,8 +362,8 @@ V.addEventListener('mousemove',e=>{ if(!vimg.classList.contains('rake'))return;
 function endCard(){
   const c=$('#card'), inks=c.querySelectorAll('.ink'); c.classList.remove('go'); inks.forEach(e=>e.classList.remove('on')); $('#home').classList.remove('go'); $('#prevEnd').classList.remove('go');
 
-  setTimeout(()=>c.classList.add('go'),900);
-  inks.forEach((e,i)=>setTimeout(()=>e.classList.add('on'),3400+i*700));
-  develop($('#home'),7000); develop($('#prevEnd'),7000);
+  setTimeout(()=>c.classList.add('go'),250);
+  inks.forEach((e,i)=>setTimeout(()=>e.classList.add('on'),1000+i*450));
+  develop($('#home'),2600); develop($('#prevEnd'),2600);
 }
 $('#home').onclick=()=>go('p4','p2',showP2);
